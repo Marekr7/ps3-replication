@@ -1,0 +1,4 @@
+avg_prob_selection identical
+odds_table identical
+partisanship identical
+tier_pitrue_heterogeneity_table identical

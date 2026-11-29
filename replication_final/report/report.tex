@@ -1,0 +1,237 @@
+% Problem Set 3: Replication Report, Empirical Methods (based on the course template)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tablenotes}[1]{\par\vspace{4pt}{\footnotesize\textit{Notes:} #1\par}}
+
+\title{Replication of Angelucci and Prat (2024):\\{} Is Journalistic Truth Dead? Measuring How Informed Voters Are about Political News}
+\author{[Your Name 1], [Your Name 2], [Your Name 3], [Your Name 4]}
+
+\begin{document}
+\maketitle
+
+
+\section{Introduction}
+Public debate claims that truth is dead and that voters live in parallel information universes. Angelucci and Prat (2024) \cite{paper} ask how well US voters tell major true political news from fake news, and whether differences between voters follow partisanship or socioeconomic status. They run news quizzes in nine YouGov surveys (June 2019 to March 2022) and estimate a structural model of news discernment. Facing a typical true and fake story, 47 percent of subjects confidently choose the true one and 3 percent the fake one. Age, education, gender, income and ethnicity predict discernment. Partisan congruence matters too, but the authors find its effect to be up to an order of magnitude smaller.
+
+The authors use Maximum Simulated Likelihood, which is not a course method, and claim associations rather than causal effects of the socioeconomic variables. We explain why in Section~\ref{sec:emp} and propose a causal design in Section~\ref{sec:ideal}.
+
+We replicate Table 9, column 1, and Figure 1, panel A, starting from the raw survey files. All five coefficients match to three decimals, and every probability printed in Figure 1A is reproduced. We then show that the 95 percent confidence intervals printed in Table 9 are about 62 times too narrow. The five main coefficients survive the correction, but the claim that Democrats are more discerning than Independents does not. Our extension re-estimates the gaps by OLS on the respondent-statement data, with respondent and statement fixed effects. It confirms the socioeconomic gaps. The gap between the most and least informed groups is about 5 times the congruence effect, though imprecisely estimated, against 9 in the paper (7 with unrounded numbers).
+
+\section{Data and Methodology}
+\subsection{Data}
+We use the replication package \cite{data}. Each quiz shows three true and three fake statements, and respondents have 60 seconds to pick the three they believe are true. True statements are the month's top stories according to journalists; fake ones are written by the journalists or come from Snopes.
+
+\textbf{Cleaning.} We start from the raw survey files and run the authors' cleaning scripts with two changes: we sort the file lists, and we use only the bridge file that reproduces the published numbers (Section~\ref{sec:rep}). The scripts bring each survey into a common format, link repeat respondents, and merge respondent and quiz data into one row per respondent and statement. Quizzes that were not shown or not fully recorded are dropped. Income ``Prefer not to say'' and news interest ``Don't know'' become missing. Age (from birth year), income, education, gender and ethnicity are turned into dummies, weekly news time into hours, and the average partisan rating of each statement is standardized to give $b_j$. Apart from identifiers, the rebuilt data equal the authors' cleaned file in all 143,796 rows (all survey providers).
+
+\textbf{Sample.} The main sample has 12 federal-politics quizzes, 63 statements and 9 surveys. It starts from 8,437 respondents and 9,524 completed quizzes. Two restrictions follow. First, 1,628 quizzes (17 percent) are dropped because the respondent did not pick exactly three statements, which leaves 7,896 quizzes by 7,060 respondents. Second, 883 of these respondents prefer not to report income. The final sample has 6,177 respondents, 6,888 quizzes and 41,328 respondent-statement observations. The second restriction is only visible in the observation counts of Table 9. No survey weights are used.
+
+\subsection{Empirical strategy}\label{sec:emp}
+Respondent $i$ forms log-odds $z_{ij}$ that statement $j$, written $t$ months ago, is true:
+\begin{equation}\label{eq:model}
+  z_{ij} = \gamma_j \theta_i \delta^{t} + \alpha b_j p_i + \lambda_i + \eta_{ij}, \qquad \theta_i = 1 + X_i'\beta + \epsilon_i, \qquad \epsilon_i \sim N(0,\sigma^2)
+\end{equation}
+Here $\theta_i$ is discernment, $\gamma_j$ is how easily statement $j$ is identified (usually positive for true and negative for fake statements), $\delta$ is decay, $b_j$ is how favorable the statement is to Republicans, and $p_i \in \{-1,0,1\}$ is party. The errors $\eta_{ij}$ are i.i.d. Gumbel, so choices follow a sequential logit, and credulity $\lambda_i$ cancels out. $X_i$ contains five dummies: age 52 or more, income of 60,000 dollars or more, college, female and White. The variables of interest are $\beta$ and $\alpha$.
+
+\textbf{Why this method.} The outcome is a choice of three out of six statements, and bundles cannot be ranked in advance: it is unclear whether (A, B, D) is better than (A, C, E). Item response theory solves this, and the authors add a partisan dimension. The model also delivers quantities that are never observed, such as the probability $\bar\pi$ of choosing the true story in a pair. In course terms it resembles a nonlinear panel with item effects $\gamma_j$ and a random person effect $\epsilon_i$.
+
+\textbf{Identification and assumptions.} $\beta$ is identified from differences in performance between groups that face the same statements, so only between-person variation is used. The model requires (i) Cov$(X_i,\epsilon_i)=0$, as in a random-effects model; (ii) independent Gumbel errors; (iii) normal $\epsilon_i$; and (iv) $\gamma_j$, $\beta$, $\alpha$ and $\delta$ that do not vary across people or time. The general threats are the three sources of endogeneity from class (omitted variables, measurement error and simultaneity) and selection into the sample. If (i) fails, $\hat\beta$ mixes the role of $X_i$ with everything in $\epsilon_i$ that is correlated with it. A maximum likelihood estimator adds a further risk: OLS coefficients do not need normal errors to be consistent, whereas here a wrong distribution or a violation of (ii) to (iv) can make all parameters inconsistent. The authors make no causal claim about $\beta$, since age or gender cannot be manipulated and there is no exogenous variation in $X_i$. Their question, who is informed, only needs conditional differences.
+
+\section{Main Result}
+\subsection{Replication}\label{sec:rep}
+\begin{table}[htbp]
+  \centering
+\caption{Socioeconomic determinants of discernment (paper: Table 9, column 1)}
+  \label{tab:main}
+{\footnotesize\setlength{\tabcolsep}{5pt}\input{report_table1.tex}}
+\tablenotes{Maximum Simulated Likelihood estimates of $\beta$, YouGov main sample. ``Ours'' is re-estimated from data rebuilt from the raw files. Corrected intervals are the point estimate $\pm 1.96$ times the standard deviation of the authors' 1,000 respondent-level bootstrap draws, which we did not re-run.}
+\end{table}
+\begin{figure}[htbp]
+  \centering
+\caption{Probability of selecting the true story, by group (paper: Figure 1, panel A)}
+  \label{fig:main}
+\includegraphics[width=0.82\textwidth]{figure1A_compare.png}
+\tablenotes{Predicted probability of choosing the true story in a typical true/fake pair. Numbers on the right: paper / ours. Dashed line: population average (0.82). Partisan congruence is switched off, except in the last two rows. The paper also shows two- to four-way groups.}
+\end{figure}
+
+\textbf{Do the numbers match?} Table~\ref{tab:main} and Figure~\ref{fig:main} show our replication. Rebuilding the data from the raw files gives the same sample size and the same coefficients to three decimals (largest difference 0.0002). Tables 3, 4 and 8 and the part of Table 5 on $\bar\pi$ are identical files, and Figure 1A shows the same values and groups.
+
+This exact match depends on one detail. The cleaning code numbers respondents in the order in which the operating system lists files, and the number decides which of the simulated draws of $\theta_i$ (ten per respondent) a person receives. With another order, the data are the same but the probabilities in Figure 1A move by up to 0.0013 (the top group then prints as 0.88 instead of 0.89). We therefore sort the file lists in a copy of the code.
+
+Two more points are fragile. The cleaning script keeps only the last of three files that link repeat respondents; the published numbers need \texttt{bridge\_ids3.sav}, and with \texttt{bridge\_ids1.sav} $N$ is 6,129 and coefficients move by up to 0.008. The package also does not pin scipy, whose current versions break its version of jax.
+
+\subsection{Interpretation}
+Holding the other four characteristics fixed, being 52 or older is associated with a discernment parameter that is 0.368 higher, or 61 percent of a standard deviation of $\epsilon_i$ ($0.368/0.603$). The figures are 45 percent for college, 44 for White, 39 (negative) for female and 33 for income. In probabilities, older respondents pick the true story 85 percent of the time against 79 percent for younger ones. The most discerning five-way group reaches 0.89 and the least discerning 0.71, while congruent and noncongruent stories differ by 0.83 against 0.81.
+
+These results answer the research question: differences are mainly vertical (socioeconomic) and less horizontal (partisan). The paper's statement that the extreme gap is nine times the congruence effect divides two rounded numbers (18 by 2 percentage points). The unrounded values from the authors' own draws are 17.4 and 2.5 points, a ratio of 7. All gaps are conditional associations.
+
+\section{Critical Evaluation}
+\subsection{Threats to internal validity}
+Because the paper makes a descriptive claim, internal validity has three parts here: whether the uncertainty of the associations is reported correctly, whether the associations are measured without bias, and what goes wrong if a reader interprets them causally.
+
+\textbf{Inference.} The script behind Table 9 (\texttt{\_3\_3\_hModelResults.py}) computes the interval as $\hat\beta \pm SD/\sqrt{1000}$, where SD is the standard deviation of the 1,000 bootstrap draws. But the SD is already the standard error of $\hat\beta$; dividing it by $\sqrt{B}$ only measures simulation noise. The correct interval is $1.96\sqrt{1000} \approx 62$ times wider. For age, SD $=0.0417$ gives (0.287, 0.450) instead of (0.367, 0.370). The standard errors the paper reports in the text for $\alpha$ (0.015) and $\delta$ (0.018) do equal the bootstrap SD, which suggests a coding error and not a deliberate choice.
+
+All five coefficients in column 1 stay significant. In column 5, Democrat is 0.015 with interval ($-0.087$, 0.116), so the statement that Democrats are more discerning than Independents (p. 915) is not supported. Democrat is also insignificant in columns 3, 6, 7 and 8, Republican in column 2 and Strong Partisan in column 8. The gap between Democrats and Republicans does survive (0.285, SE 0.053 in column 5). The bootstrap draws are not centered on the estimate (mean 0.391 for age), possibly because of a looser convergence tolerance, so we do not use percentile intervals. It resamples respondents, which allows for correlated errors within a person (a failure of A4), but not statements, so it ignores that answers to the same statement may be correlated and that there are only 63 statements.
+
+\textbf{Omitted variables.} These matter if $\beta$ is read causally. Take college and unobserved cognitive ability $w$. With the formula from class,
+\begin{equation}\label{eq:ovb}
+  E(\hat\beta_{college}) = \beta_{college} + \gamma\,\hat\beta_{w\_on\_x,college},
+\end{equation}
+ability raises discernment ($\gamma>0$) and is positively correlated with college, so the bias is upward and away from zero. We cannot measure ability, but in our linear model (Section~\ref{sec:ext}) the formula holds exactly for observed variables on a constant sample. Adding party and media variables lowers college from 0.097 to 0.060, income from 0.050 to 0.030 and age from 0.087 to 0.047, and moves female from $-0.070$ to $-0.048$; White barely changes (0.075 to 0.070). News interest alone accounts for $0.131 \times 0.150 = 0.020$ of the change for college and $0.131 \times 0.196 = 0.026$ for age. This is not all bias: age and education plausibly affect interest, so interest is partly a mechanism (a bad control). For age the figures therefore split the gap into a part that runs through news use and a remainder, and the main confounder is birth cohort, with unclear direction. For the descriptive question the short regression is the right one. Comparing columns 5 and 8 of Table 9 is a weaker test: samples differ and $\theta$ is normalized separately in each column.
+
+\textbf{Reverse causality} is implausible for the demographics. It matters for columns 6 to 8, since informed people may seek out more news.
+
+\textbf{Measurement error.} Income is self-reported in categories. In the sample 44 percent report at least 60,000 dollars, against 67 percent in the ACS. With classical error, $x_i=x_i^*+\eta_i$, the formula from class gives
+\begin{equation}\label{eq:att}
+  \hat\beta \xrightarrow{\;p\;} \beta\,\frac{\sigma^2_{x^*}}{\sigma^2_{x^*}+\sigma^2_{\eta}},
+\end{equation}
+an attenuation toward zero. The formula is for OLS and one regressor, and error in a dummy is not classical, but it usually also pulls toward zero, so the income gap is probably understated. Noise in answers caused by the time limit only lowers precision unless it is related to $X_i$, for example if older people read more slowly. Finally, $b_j$ is an average rating collected after respondents saw the correct answers. Noise in $b_j$ attenuates $\alpha$, which matters because the headline compares $\alpha$ with $\beta$.
+
+\textbf{Sample selection.} Dropped quizzes come from different people: retained ones are 18 percentage points more often by White respondents, 12 points more often by college graduates and 14 points more often by people interested in news. If less discerning members of disadvantaged groups drop out, the gaps are biased toward zero. Consistent with this, keeping all quizzes in our linear model raises the age gap from 0.090 to 0.108 and the White gap from 0.072 to 0.091, although the female gap shrinks from $-0.068$ to $-0.056$.
+
+\subsection{Overall assessment}
+The descriptive result is credible and almost fully reproducible: socioeconomic gaps are large and clearly significant even with corrected intervals. The reported precision is wrong, and some partisan results fall with it. The claim that partisan congruence is up to an order of magnitude less important depends on rounding and on the metric. The coefficients are not causal: they show who is informed, not why.
+
+\section{Extension and Robustness}\label{sec:ext}
+\subsection{Extension}
+We re-estimate the gaps with OLS on the same data. Each respondent judges several statements, so the data have the panel form of Appendix~B.1 of the template (respondents as units, statements as second dimension):
+\begin{equation}\label{eq:ols}
+  S_{ij} = \sum_k b_k (True_j \times X_{ik}) + a\,b_j p_i + \mu_i + d_j + u_{ij}
+\end{equation}
+$S_{ij}$ is a dummy equal to 1 if $i$ selects $j$, so a coefficient times 100 is a change in percentage points (Appendix~B.2 of the template). The fixed effects $\mu_i$ and $d_j$ absorb all person-level and statement-level main effects. We remove them by partialling out, as with the residual maker in Topic 1c, which gives the same coefficients as including all respondent and statement dummies. The coefficient $b_k$ is the difference between groups in P(select true) $-$ P(select fake). Because everybody picks exactly three of six, the two probabilities add up to one, so $b_k/2$ is the effect on selecting a true story. Fixed effects do not protect $b_k$ from omitted traits that interact with $True_j$. Congruence $a$ is identified by Republicans and Democrats who judge the same statement differently, which requires Cov$(b_hp_i,u_{ij})=0$ for all statements $h$ and $j$, while correlation with $\mu_i$ is allowed, as for fixed effects in Appendix~B.1.
+
+\begin{table}[htbp]
+  \centering
+\caption{OLS with respondent and statement fixed effects}
+  \label{tab:ext}
+{\footnotesize\setlength{\tabcolsep}{3pt}\input{report_table2.tex}}
+\tablenotes{OLS. Dependent variable: statement selected (0/1). Standard errors clustered by respondent in parentheses. Column 1 also contains True and the main effects of the demographics. All coefficients are significant at the 1 percent level except Democrat (column 3 not significant, column 4 at 10 percent) and Strong Partisan in column 4 (not significant).}
+\end{table}
+
+\textbf{Results.} In Table~\ref{tab:ext}, all five gaps have the same sign as in Table 9, and age and college are again the largest. Older respondents have a true-fake gap that is 9.0 points larger, so they select a true story 4.5 points more often. Democrats do not differ significantly from Independents in column 3, in line with the corrected Table 9; both results use the same data, so they are not independent evidence.
+
+To compare congruence with the socioeconomic gaps, we express both as changes in the probability of selecting a true story. Single characteristics are worth 2.4 (income) to 4.7 points (college), and all five together 18.6. Moving $b_j$ from its 25th to its 75th percentile among true stories (1.41 standard deviations, the contrast in Figure 1A) is worth $0.0279 \times 1.41 = 3.9$ points in column 2. The ratio is thus 4.7, and 5.4 in column 3. A ratio of 9 is a single hypothesis involving several coefficients, $\sum_k |b_k|/2 - 9\,a\,(1.41) = 0$, which we test with a $t$ test (Topic 1d). It is rejected with clustering by respondent ($t=-4.9$ and $-3.8$), but with clustering by statement it is rejected only in column 2 ($t=-2.1$) and not in column 3 ($t=-1.8$). Congruence is as large as a typical single characteristic: in the same kind of $t$ test only income differs significantly from it, and only in column 2 with clustering by respondent. It is similar for true and fake statements (0.026 and 0.025; difference 0.002, SE 0.006), in line with the common $\alpha$ of the model. Part of the difference from the paper is the metric: they predict a choice in a pair, we use the observed choice of three out of six.
+
+\textbf{Robustness.} Answers to the same statement may be correlated (Topic 1b, clustering). Clustering by statement instead of respondent changes the demographic standard errors by a factor of 0.9 to 1.4 and doubles that of congruence, and all column 2 coefficients stay significant. With Snopes fakes only (1,261 respondents), female and White become insignificant and congruence rises to 0.060, against 0.020 with synthetic fakes, so the partisan effect depends on the type of fake news.
+
+\textbf{Strengths and limitations.} The model is transparent, needs no Gumbel or normality assumption and allows the exact OVB formula. It ignores the multiplicative structure and time decay, can predict outside $[0,1]$, and handles the dependent choices only through clustering. The $b_k$ remain descriptive. \textbf{What could be improved:} we could add $True_j \times$ months passed to capture decay, allow congruence to differ by party and by type of fake news, use the survey weights, and allow for correlation within respondents and within statements at the same time.
+
+\subsection{Ideal empirical strategy}\label{sec:ideal}
+For the authors' descriptive question, the ideal is a probability sample of voters, tested on a large random draw of true and fake stories, instead of an opt-in panel and 63 statements. The paper leaves open why the inequalities exist. The causal question closest to it is whether news consumption raises discernment. To answer it, we would randomly offer free news subscriptions to a YouGov panel, stratified by the five characteristics, and quiz participants before and after eight weeks:
+\begin{equation}\label{eq:exp}
+  D_i = \pi_0 + \pi_1 Z_i + v_i, \qquad y_i = \beta_0 + \beta_1 D_i + e_i
+\end{equation}
+$Z_i$ is the offer, $D_i$ logged reading time and $y_i$ the quiz score. The reduced form gives the intention-to-treat effect, and 2SLS the effect for those whose reading responds to the offer. This is an IV design: the offer is the instrument for reading. Relevance ($\pi_1>0$) can be checked with the first-stage F statistic. Exogeneity holds by randomization. Exclusion requires that the offer affects scores only through reading; a placebo arm with a non-political subscription addresses the risk that the offer itself raises attention to politics. Interacting $Z_i$ with $X_i$ shows whether access closes the gaps. Required data are assignment, reading logs and repeated quizzes.
+
+\section{Conclusion}
+We reproduce Table 9, column 1, to three decimals and Figure 1A exactly as printed. The published confidence intervals are about 62 times too narrow; the five socioeconomic coefficients survive the correction, the Democrat-Independent difference does not. OLS with respondent and statement fixed effects confirms that socioeconomic gaps exceed the partisan gap in total, by a factor of about 5 that is imprecisely estimated. The estimates describe who is informed; a randomized news-access experiment would be needed to learn why.
+
+\begin{thebibliography}{9}
+\bibitem{paper} Angelucci, C., \& Prat, A. (2024). Is journalistic truth dead? Measuring how informed voters are about political news. \textit{American Economic Review} 114(4), 887--925.
+\bibitem{data} Angelucci, C., \& Prat, A. (2024). Replication package for ``Is journalistic truth dead?'' [data and code]. openICPSR, E195601V1. \url{https://doi.org/10.3886/E195601V1}
+\end{thebibliography}
+
+\clearpage
+\appendix
+
+\section{Replication Worksheets}
+\subsection{The paper at a glance}
+{\small\renewcommand{\arraystretch}{1.25}%
+\begin{tabularx}{\textwidth}{@{}P{0.28\textwidth}L@{}}
+\toprule
+Field & Your entry \\
+\midrule
+Paper & Angelucci and Prat (2024), AER 114(4), 887--925, doi:10.1257/aer.20211003 \\
+Replication package & openICPSR E195601V1, \url{https://doi.org/10.3886/E195601V1} \\
+Additional data sources & None \\
+Outcome ($Y$) & Selection of 3 out of 6 statements; extension: statement selected (0/1) \\
+Treatment or variable of interest ($X$) & Age $\geq$ 52, income $\geq$ 60k, college, female, White; partisan congruence \\
+Unit of observation & Respondent $\times$ quiz (model), respondent $\times$ statement (extension) \\
+Setting and period & United States, 9 YouGov surveys, June 2019 to March 2022 \\
+Comparison & Socioeconomic groups facing the same statements; partisans on congruent vs noncongruent stories \\
+Main method & Structural logit (IRT), Maximum Simulated Likelihood; extension: OLS with fixed effects \\
+Result replicated & Table 9, column 1; Figure 1, panel A \\
+Software and version & Python 3.11.4, jax 0.4.14, scipy 1.11.4, pandas 1.5.3 \\
+Code & Folder \texttt{replication\_final/}, master script \texttt{run\_replication.sh} \\
+\bottomrule
+\end{tabularx}}
+\subsection{Key variables}
+{\small\renewcommand{\arraystretch}{1.25}%
+\begin{tabularx}{\textwidth}{@{}P{0.13\textwidth}P{0.17\textwidth}P{0.30\textwidth}L@{}}
+\toprule
+Role & Name in paper & Name in dataset & Definition \\
+\midrule
+Outcome & Selection & sel & 1 if statement selected \\
+Interest & Age $\geq$ 52 & age\_geq52 & 1 if 52 or older \\
+Interest & Inc. $\geq$ 60k & income\_\allowbreak geq60k & 1 if family income $\geq$ 60,000 dollars; ``Prefer not to say'' is missing \\
+Interest & College+ & college+ & 1 if bachelor's degree or more \\
+Interest & Female, White & female, white & 1 if female; 1 if White \\
+Interest & Congruence & cong\_\allowbreak opinion\_\allowbreak rep\_\allowbreak joined & Standardized slant $b_j$ times party \\
+Instrument ($Z$) & none & & \\
+Control & $\gamma_j$, true & statement\_\allowbreak id, true & Statement effect; true story \\
+Control & Months passed & delay & Months since the story \\
+Control & Party & democrat, republican, strong\_\allowbreak partisan & Dummies, base: Independent/other \\
+Control & Media & news\_\allowbreak interest, sources\_3+, totaltime & Follows news most of the time; 3 or more sources; hours last week \\
+\bottomrule
+\end{tabularx}}
+
+Sample: 41,328 observations, 6,177 respondents, 9 survey waves.
+\subsection{Reconciling differences}
+{\small\renewcommand{\arraystretch}{1.25}%
+\begin{tabularx}{\textwidth}{@{}P{0.30\textwidth}LP{0.22\textwidth}@{}}
+\toprule
+Possible source & What we checked & Effect on $\beta$ \\
+\midrule
+Data version & openICPSR V1, rebuilt from raw files & At most 0.0002 \\
+Sample restrictions and missing values & Exactly three selections; income reported & None, same $N$ \\
+Construction of variables & Authors' cleaning code in a copy with two changes: sorted file lists, only \texttt{bridge\_ids3.sav}; all 143,796 rows equal & With \texttt{bridge\_ids1.sav}: $N$ 6,129, up to 0.008 \\
+Sample weights & Main model unweighted & None \\
+Fixed effects & Not applicable (random effect, $\gamma_j$) & None \\
+Standard errors & Printed interval uses SD$/\sqrt{1000}$ & None on $\beta$; intervals 62 times wider \\
+Software defaults (Python) & jax 0.4.14 index, scipy pinned & None \\
+Other: file order & Order of files sets respondent numbers and simulation draws; lists sorted & None on $\beta$; Figure 1A up to 0.0013 if unsorted \\
+\bottomrule
+\end{tabularx}}
+\subsection{Threats to internal validity}
+{\small\renewcommand{\arraystretch}{1.25}%
+\begin{tabularx}{\textwidth}{@{}P{0.14\textwidth}LP{0.17\textwidth}P{0.18\textwidth}P{0.17\textwidth}@{}}
+\toprule
+Threat & Mechanism & Direction & Addressed by authors & Convincing? \\
+\midrule
+Omitted variables & Ability, family background (college); cohort (age); interest partly a mechanism & Upward, away from zero (college); unclear (age) & Columns 4 to 8 & Partly: scale and sample change \\
+Reverse causality & Media use and discernment & Upward (columns 6 to 8 only) & No causal claim & Yes for column 1 \\
+Measurement error & Income categories; ratings $b_j$; time limit & Toward zero & Time limit discussed & Partly \\
+Sample selection & Not exactly three picks; missing income & Toward zero for most gaps & App. F.4 (not seen) & Our check: larger gaps, except female \\
+Other: inference & Interval uses SD$/\sqrt{B}$; statements not resampled & Intervals too narrow & No & No \\
+\bottomrule
+\end{tabularx}}
+\subsection{Reproducibility checklist}
+\begin{itemize}[label=$\boxtimes$, leftmargin=*, itemsep=2pt]
+\item README with folder structure, versions and order of scripts.
+\item One master script from raw data (\texttt{run\_replication.sh}); the stored bootstrap draws are taken from the package.
+\item Raw data not modified; all cleaning in code.
+\item Our scripts use relative paths (the authors' \texttt{\_0\_roots.py} does not; the master script rewrites it in a copy).
+\item Every table and figure in the report is produced by a script.
+\item Seeds are set where simulation is used (authors' code).
+\end{itemize}
+\textit{Use of AI tools.} We used an AI assistant (Claude) to check and extend the replication code, to write and run the extension, and to draft the text of this report. [Group: please confirm or complete, e.g. how you checked and revised the output.]
+
+\end{document}
