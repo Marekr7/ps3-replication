@@ -39,3 +39,11 @@ Done by the authors' scripts (`code/cleaning/`), run from the raw files in a cop
 - The cleaning script uses only the last of three bridge files. The published numbers require `bridge_ids3.sav`.
 - Respondent ids depend on file order. They determine which simulated draws a respondent gets, so Figure 1A changes slightly after a rebuild. On the authors' own cleaned file it is byte-identical to theirs. We sort the file lists, so our run is the same on every machine.
 - Compile the report: `report/report.tex` with pdfLaTeX (two runs). It is based on the course template and needs `report_table1.tex`, `report_table2.tex` and `figure1A_compare.png` from the same folder; script 07 copies them there.
+
+## Original replication package
+
+The original data and replication code by Angelucci and Prat (2024), *Is Journalistic Truth Dead? Measuring How Informed Voters Are about Political News*, are available at:
+
+https://doi.org/10.3886/E195601V1
+
+Download and extract the original package before running our replication scripts. Place the `replication_final` folder inside the extracted original package.
